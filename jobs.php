@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/config.php';
- $page        = 'jobs';
+
+$page        = 'jobs';
 $title       = 'Jobs and Careers — MarkeBran | Current Openings in Trichy';
 $description = 'Explore current job openings at MarkeBran, a digital marketing agency in Trichy. View open roles, salary details and apply online with your resume.';
 $keywords    = 'MarkeBran careers, jobs in Trichy, digital marketing jobs, marketing agency jobs Trichy, apply online, job openings';
@@ -11,10 +12,14 @@ $result = $db->query('SELECT * FROM jobs
                       ORDER BY id DESC');
 
 $jobs = [];
+
 while ($row = $result->fetch_assoc()) {
     $salary = [];
+
     foreach ([$row['salary_from'], $row['salary_to']] as $amount) {
-        if ($amount !== null) $salary[] = '₹' . number_format((float) $amount);
+        if ($amount !== null) {
+            $salary[] = '₹' . number_format((float) $amount);
+        }
     }
 
     $jobs[] = [
@@ -25,7 +30,6 @@ while ($row = $result->fetch_assoc()) {
         'description' => $row['description'] ?? '',
         'salary'      => implode(' - ', $salary),
         'last_date'   => $row['last_date'],
-        // Show the "New" badge for 7 days after the job is added
         'is_new'      => !empty($row['created_date']) && strtotime($row['created_date']) >= strtotime('-7 days'),
     ];
 }
@@ -70,14 +74,7 @@ require_once __DIR__ . '/includes/header.php';
                                 <p class="text-secondary small mb-3">Last date: <?= e(date('d M Y', strtotime($job['last_date']))) ?></p>
                             <?php endif; ?>
 
-                            <button type="button"
-                                    class="btn btn-brand px-4 py-2 mt-auto align-self-start"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#applyModal"
-                                    data-job-id="<?= (int) $job['id'] ?>"
-                                    data-job-title="<?= e($job['title']) ?>">
-                                Apply now <i class="bi bi-arrow-right ms-2"></i>
-                            </button>
+                            <button type="button" class="btn btn-brand px-4 py-2 mt-auto align-self-start" data-bs-toggle="modal" data-bs-target="#applyModal" data-job-id="<?= (int) $job['id'] ?>" data-job-title="<?= e($job['title']) ?>">Apply now <i class="bi bi-arrow-right ms-2"></i></button>
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -93,7 +90,6 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<!-- Apply modal -->
 <div class="modal fade" id="applyModal" tabindex="-1" aria-labelledby="applyModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content rounded-4">
@@ -108,6 +104,11 @@ require_once __DIR__ . '/includes/header.php';
             <div class="modal-body">
                 <form id="applyForm" novalidate>
                     <input type="hidden" name="job_id" value="">
+
+                    <div style="position:absolute; opacity:0; pointer-events:none; height:0; width:0; overflow:hidden;" aria-hidden="true">
+                        <label for="website">Leave this field empty</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
@@ -147,7 +148,13 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
 
                         <div class="col-12">
-                            <button type="submit" class="btn btn-brand w-100 py-2">Submit application <i class="bi bi-arrow-right ms-2"></i></button>
+                            <div id="captchaWrap" class="captcha-wrapper">
+                                <div id="captchaBox"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" id="submitBtn" class="btn btn-brand w-100 py-2" disabled>Submit application <i class="bi bi-arrow-right ms-2"></i></button>
                         </div>
                     </div>
                 </form>
@@ -156,7 +163,6 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-<!-- Toast: appears below the header -->
 <div class="toast-container position-fixed end-0 p-3" style="top:110px; z-index:1090;">
     <div id="appToast" class="toast border-0 overflow-hidden" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
@@ -172,12 +178,61 @@ require_once __DIR__ . '/includes/header.php';
 </style>
 
 <script>
+let captchaId = null;
+
+function fitCaptcha() {
+    const wrap = document.getElementById('captchaWrap');
+    const box  = document.getElementById('captchaBox');
+
+    if (!wrap || !box || wrap.clientWidth === 0) {
+        return;
+    }
+
+    const WIDTH = 304, HEIGHT = 78;
+    const scale = Math.min(1, wrap.clientWidth / WIDTH);
+
+    box.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+    wrap.style.height   = scale < 1 ? Math.ceil(HEIGHT * scale) + 'px' : '';
+}
+
+function initCaptcha() {
+    if (typeof grecaptcha === 'undefined' || typeof grecaptcha.render !== 'function') {
+        return;
+    }
+
+    const captchaBox = document.getElementById('captchaBox');
+    const submitBtn  = document.getElementById('submitBtn');
+
+    if (!captchaBox || !submitBtn || captchaId !== null) {
+        return;
+    }
+
+    captchaId = grecaptcha.render('captchaBox', {
+        sitekey: <?= json_encode(RECAPTCHA_SITE_KEY) ?>,
+        size: 'normal',
+        callback: function (response) {
+            submitBtn.disabled = !response;
+        },
+        'expired-callback': function () {
+            submitBtn.disabled = true;
+        },
+        'error-callback': function () {
+            submitBtn.disabled = true;
+        }
+    });
+
+    fitCaptcha();
+}
+
+window.addEventListener('resize', fitCaptcha);
+
 document.addEventListener('DOMContentLoaded', () => {
     const modalEl    = document.getElementById('applyModal');
     const form       = document.getElementById('applyForm');
     const jobTitleEl = document.getElementById('applyJobTitle');
     const resume     = document.getElementById('apply_resume');
     const resumeMsg  = resume.parentElement.querySelector('.invalid-feedback');
+    const submitBtn  = document.getElementById('submitBtn');
     const toastEl    = document.getElementById('appToast');
     const toastMsg   = document.getElementById('appToastMsg');
     const toastBar   = document.getElementById('appToastBar');
@@ -186,22 +241,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const MAX_RESUME_BYTES = 2 * 1024 * 1024;
 
     const fields = Array.from(form.querySelectorAll('input, select'))
-        .filter((el) => el.type !== 'hidden');
+        .filter((el) => el.type !== 'hidden' && el.name !== 'website');
 
     const checkField = (el) => {
         el.classList.toggle('is-invalid', !el.checkValidity());
     };
 
-    // The toast closes when the timer line finishes
     const showToast = (message, ok) => {
         toastMsg.textContent = message;
         toastEl.classList.toggle('text-bg-success', ok);
         toastEl.classList.toggle('text-bg-danger', !ok);
         toast.show();
         toastBar.style.animation = 'none';
-        void toastBar.offsetWidth; // Forces a reflow so the timer restarts
+        void toastBar.offsetWidth;
         toastBar.style.animation = 'toastTimer 4s linear forwards';
     };
+
     toastBar.addEventListener('animationend', () => toast.hide());
 
     modalEl.addEventListener('show.bs.modal', (ev) => {
@@ -211,6 +266,11 @@ document.addEventListener('DOMContentLoaded', () => {
         fields.forEach((el) => el.classList.remove('is-invalid'));
         resume.setCustomValidity('');
         resumeMsg.textContent = 'Please upload your resume.';
+        submitBtn.disabled = true;
+
+        if (captchaId !== null && typeof grecaptcha !== 'undefined') {
+            grecaptcha.reset(captchaId);
+        }
 
         if (trigger) {
             form.elements.job_id.value = trigger.dataset.jobId;
@@ -218,15 +278,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    modalEl.addEventListener('shown.bs.modal', () => {
+        initCaptcha();
+        fitCaptcha();
+    });
+
     fields.forEach((el) => {
         ['input', 'change'].forEach((evt) => {
             el.addEventListener(evt, () => {
-                if (el.classList.contains('is-invalid')) checkField(el);
+                if (el.classList.contains('is-invalid')) {
+                    checkField(el);
+                }
             });
         });
     });
 
-    // Mobile: digits only, maximum 10
     document.getElementById('apply_mobile').addEventListener('input', (ev) => {
         ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 10);
     });
@@ -256,19 +322,26 @@ document.addEventListener('DOMContentLoaded', () => {
         fields.forEach(checkField);
 
         const firstInvalid = fields.find((el) => el.classList.contains('is-invalid'));
+
         if (firstInvalid) {
             firstInvalid.focus();
             return;
         }
 
-        const button = form.querySelector('[type="submit"]');
+        if (typeof grecaptcha === 'undefined' || captchaId === null || !grecaptcha.getResponse(captchaId)) {
+            showToast('Please tick "I\'m not a robot" before submitting.', false);
+            submitBtn.disabled = true;
+            return;
+        }
+
+        const button = submitBtn;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 30000);
 
         button.disabled = true;
 
         try {
-            const res = await fetch('operations/save-job-application.php', {
+            const res = await fetch('admin/operations/save-job-application.php', {
                 method: 'POST',
                 headers: { 'X-Requested-With': 'fetch' },
                 body: new FormData(form),
@@ -289,10 +362,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 : 'Could not reach the server. Please try again.', false);
         } finally {
             clearTimeout(timer);
-            button.disabled = false;
+        
+            if (typeof grecaptcha !== 'undefined' && captchaId !== null) {
+                grecaptcha.reset(captchaId);
+            }
+            button.disabled = true;
         }
     });
 });
 </script>
+<script src="https://www.google.com/recaptcha/api.js?onload=initCaptcha&render=explicit" async defer></script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -75,9 +75,24 @@ try {
         define('VISITOR_HASH_KEY', $env['VISITOR_HASH_KEY'] ?? '');
     }
 
+    if (!defined('RECAPTCHA_SITE_KEY')) {
+        define('RECAPTCHA_SITE_KEY', $env['RECAPTCHA_SITE_KEY'] ?? '');
+    }
+
+    if (!defined('RECAPTCHA_SECRET_KEY')) {
+        define('RECAPTCHA_SECRET_KEY', $env['RECAPTCHA_SECRET_KEY'] ?? '');
+    }
+
+    if (!defined('RECAPTCHA_ALLOWED_HOSTS')) {
+        define('RECAPTCHA_ALLOWED_HOSTS', array_values(array_filter(array_map(
+            'trim',
+            explode(',', $env['RECAPTCHA_ALLOWED_HOSTS'] ?? '127.0.0.1')
+        ))));
+    }
+
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-    // $db already iruntha thirupi connect panna venaam
+
     if (empty($GLOBALS['db']) || !($GLOBALS['db'] instanceof mysqli)) {
         $db = new mysqli(
             $env['DB_HOST'],
@@ -120,19 +135,93 @@ if (!function_exists('ip_hash')) {
     function ip_hash()
     {
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-
-        if (
-            !filter_var($ip, FILTER_VALIDATE_IP) ||
-            empty(VISITOR_HASH_KEY)
-        ) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
             return null;
         }
 
-        return hash_hmac(
-            'sha256',
-            $ip,
-            VISITOR_HASH_KEY
-        );
+        $secretKey = defined('VISITOR_HASH_KEY') ? VISITOR_HASH_KEY : '';
+        if (empty($secretKey)) {
+            return null;
+        }
+
+        $visitorHash = hash_hmac('sha256', $ip, $secretKey);
+        return $visitorHash;
     }
 }
 
+if (!function_exists('verify_recaptcha')) {
+    function verify_recaptcha(string $token): bool
+    {
+        if (RECAPTCHA_SECRET_KEY === '') {
+            error_log('reCAPTCHA secret key missing in .env');
+            $GLOBALS['recaptcha_debug'] = 'Secret key missing in .env';
+            return false;
+        }
+
+        if ($token === '' || strlen($token) > 4096) {
+            $GLOBALS['recaptcha_debug'] = 'Token empty or too long';
+            return false;
+        }
+
+        $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => http_build_query([
+                'secret'   => RECAPTCHA_SECRET_KEY,
+                'response' => $token,
+                'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
+            ]),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $res = curl_exec($ch);
+
+        if ($res === false) {
+            $err = curl_error($ch);
+            error_log('reCAPTCHA cURL error: ' . $err);
+            curl_close($ch);
+            $GLOBALS['recaptcha_debug'] = 'cURL: ' . $err;
+            return false;
+        }
+        curl_close($ch);
+
+        $data = json_decode($res, true);
+
+        if (empty($data['success'])) {
+            $codes = json_encode($data['error-codes'] ?? []);
+            error_log('reCAPTCHA failed: ' . $codes);
+            $GLOBALS['recaptcha_debug'] = 'Google: ' . $codes;
+            return false;
+        }
+
+        if (!in_array($data['hostname'] ?? '', RECAPTCHA_ALLOWED_HOSTS, true)) {
+            error_log('reCAPTCHA hostname mismatch: ' . ($data['hostname'] ?? 'none'));
+            $GLOBALS['recaptcha_debug'] = 'Hostname: ' . ($data['hostname'] ?? 'none');
+            return false;
+        }
+
+        return true;
+    }
+}
+
+if (!function_exists('require_recaptcha')) {
+    function require_recaptcha(): void
+    {
+        $fail = function (string $msg): void {
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'error' => $msg]);
+            exit;
+        };
+
+        if (!empty($_POST['website'])) {
+            $fail('Request rejected.');
+        }
+
+        if (!verify_recaptcha($_POST['g-recaptcha-response'] ?? '')) {
+            $fail('Captcha failed. ' . ($GLOBALS['recaptcha_debug'] ?? 'unknown'));
+        }
+    }
+}

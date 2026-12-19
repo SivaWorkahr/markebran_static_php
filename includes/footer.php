@@ -1,4 +1,3 @@
-
 <?php
 if (file_exists(__DIR__.'/track_visitor.php')) {
   require_once __DIR__.'/track_visitor.php';
@@ -24,20 +23,26 @@ $footerColumns = [
         ['E-commerce Marketing', 'services.php'],
     ],
     'Resources' => [
-        ['Case Studies', '#'],
-        ['Client Testimonials', '#'],
-        ['Industries We Serve', '#'],
-        ['Marketing Insights', '#'],
-        ['FAQ', '#'],
+        ['Case Studies', 'index.php'],
+        ['Client Testimonials', 'index.php'],
+        ['Industries We Serve', 'index.php'],
+        ['Marketing Insights', 'index.php'],
+        ['FAQ', 'index.php'],
     ],
 ];
 
 $socialLinks = [
-    'facebook'  => '#',
-    'instagram' => '#',
-    'twitter-x' => '#',
-    'linkedin'  => '#',
-    'youtube'   => '#',
+    'facebook'  => 'index.php',
+    'instagram' => 'index.php',
+    'twitter-x' => 'index.php',
+    'linkedin'  => 'index.php',
+    'youtube'   => 'index.php',
+];
+
+$legalLinks = [
+    ['Privacy Policy', 'index.php'],
+    ['Terms of Service', 'index.php'],
+    ['Sitemap', 'index.php'],
 ];
 
 $currentFile = basename($_SERVER['SCRIPT_NAME']);
@@ -72,7 +77,7 @@ $currentFile = basename($_SERVER['SCRIPT_NAME']);
                 <p class="small text-white-50">We help businesses build strong brands, generate leads and grow through data-driven digital marketing solutions.</p>
                 <div class="d-flex justify-content-center justify-content-lg-start gap-2">
                     <?php foreach ($socialLinks as $icon => $url): ?>
-                        <a href="<?= e($url) ?>" class="social-icon d-inline-flex align-items-center justify-content-center rounded-circle text-white text-decoration-none small" aria-label="<?= e($icon) ?>">
+                        <a href="<?= $root . e($url) ?>" class="social-icon d-inline-flex align-items-center justify-content-center rounded-circle text-white text-decoration-none small" aria-label="<?= e($icon) ?>">
                             <i class="bi bi-<?= e($icon) ?>"></i>
                         </a>
                     <?php endforeach; ?>
@@ -85,7 +90,7 @@ $currentFile = basename($_SERVER['SCRIPT_NAME']);
                     <ul class="list-unstyled small d-grid gap-1 mb-0">
                         <?php foreach ($links as [$label, $link]): ?>
                             <li>
-                                <a class="footer-link text-decoration-none <?= $link === $currentFile ? 'active' : '' ?>" href="<?= $link === '#' ? '#' : $root . $link ?>"><?= e($label) ?></a>
+                                <a class="footer-link text-decoration-none <?= ($heading !== 'Resources' && $link === $currentFile) ? 'active' : '' ?>" href="<?= $root . $link ?>"><?= e($label) ?></a>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -116,9 +121,9 @@ $currentFile = basename($_SERVER['SCRIPT_NAME']);
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 pb-4 small">
             <span class="text-white-50">&copy; <?= date('Y') ?> <?= e($siteName) ?>. All rights reserved.</span>
             <div class="d-flex flex-wrap justify-content-center gap-3">
-                <a class="footer-link text-decoration-none" href="#">Privacy Policy</a>
-                <a class="footer-link text-decoration-none" href="#">Terms of Service</a>
-                <a class="footer-link text-decoration-none" href="#">Sitemap</a>
+                <?php foreach ($legalLinks as [$label, $link]): ?>
+                    <a class="footer-link text-decoration-none" href="<?= $root . $link ?>"><?= e($label) ?></a>
+                <?php endforeach; ?>
             </div>
         </div>
     </div>

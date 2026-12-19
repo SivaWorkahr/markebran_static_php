@@ -397,3 +397,14 @@ h1, h2, h3 { font-family: "Manrope", sans-serif; }
 @media (max-width: 767.98px) {
     .gl-hero-title { font-size: clamp(37px, 9vw, 52px); }
 }
+
+.captcha-wrapper {
+    width: 100%;
+    overflow: hidden;
+}
+
+#captchaBox {
+    width: 304px;
+    height: 78px;
+    transform-origin: 0 0;
+}

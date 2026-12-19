@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../../config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -18,11 +18,13 @@ if (
     reply(403, ['ok' => false, 'error' => 'Invalid request.']);
 }
 
-// Must match the options in jobs.php
+require_recaptcha();   // <-- ithu thaan add pannadhu
+
 $qualifications = ['10th / SSLC', '12th / HSC', 'Diploma', 'Degree', 'Post graduate', 'Other'];
 
-// Must match the accept attribute in jobs.php
 $maxBytes = 2 * 1024 * 1024;
+
+$emailPattern = '/^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/';
 
 $d = [];
 
@@ -45,18 +47,27 @@ if (!preg_match('/^[6-9][0-9]{9}$/', $d['mobile'])) {
     reply(422, ['ok' => false, 'error' => 'Enter a valid 10-digit mobile number.']);
 }
 
-if (
-    $d['email'] !== '' &&
-    (mb_strlen($d['email']) > 191 || !filter_var($d['email'], FILTER_VALIDATE_EMAIL))
-) {
-    reply(422, ['ok' => false, 'error' => 'Enter a valid email address.']);
+// Email is optional, but if given it must be proper
+if ($d['email'] !== '') {
+    $local = strstr($d['email'], '@', true);
+
+    if (
+        mb_strlen($d['email']) > 191 ||
+        !filter_var($d['email'], FILTER_VALIDATE_EMAIL) ||
+        !preg_match($emailPattern, $d['email']) ||
+        strpos($d['email'], '..') !== false ||
+        ($local !== false && ($local[0] === '.' || substr($local, -1) === '.'))
+    ) {
+        reply(422, ['ok' => false, 'error' => 'Enter a valid email address.']);
+    }
+
+    $d['email'] = strtolower($d['email']);
 }
 
 if (!in_array($d['qualification'], $qualifications, true)) {
     reply(422, ['ok' => false, 'error' => 'Please select your qualification.']);
 }
 
-// Resume validation
 $file = $_FILES['resume'] ?? null;
 
 if (!$file || !is_uploaded_file($file['tmp_name'] ?? '') || $file['error'] !== UPLOAD_ERR_OK) {
@@ -83,7 +94,6 @@ if (empty($signatures[$ext])) {
 $path = null;
 
 try {
-    // Is the job still open?
     $q = $db->prepare(
         'SELECT id FROM jobs
          WHERE id = ? AND status = 1 AND active = 1
@@ -96,7 +106,6 @@ try {
         reply(422, ['ok' => false, 'error' => 'This job is no longer open.']);
     }
 
-    // Same mobile cannot apply to the same job twice
     $q = $db->prepare('SELECT id FROM job_applications WHERE job_id = ? AND mobile = ? AND active = 1');
     $q->bind_param('is', $jobId, $d['mobile']);
     $q->execute();
@@ -105,19 +114,16 @@ try {
         reply(422, ['ok' => false, 'error' => 'You have already applied for this job.']);
     }
 
-    // Resume folder (outside operations/, at project root)
-    $dir = __DIR__ . '/../uploads/resumes';
+    $dir = __DIR__ . '/../../uploads/resumes';
 
     if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
         throw new RuntimeException('Could not create the resume folder.');
     }
 
-    // Block direct access to resumes through the URL
     if (!is_file($dir . '/.htaccess')) {
         file_put_contents($dir . '/.htaccess', "Require all denied\n");
     }
 
-    // Hash of job + name + mobile, with the original extension
     $resume = hash('sha256', $jobId . '|' . $d['name'] . '|' . $d['mobile']) . '.' . $ext;
     $path   = $dir . '/' . $resume;
 
@@ -138,7 +144,6 @@ try {
 
     reply(200, ['ok' => true]);
 } catch (Throwable $ex) {
-    // Remove the uploaded resume if the database save failed
     if ($path && is_file($path)) {
         unlink($path);
     }

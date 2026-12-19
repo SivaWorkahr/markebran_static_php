@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config.php';
 $page        = 'home';
 $title       = 'MarkeBran — Digital Marketing Agency in Trichy | Performance Marketing & Branding';
 $description = 'MarkeBran is a digital marketing agency in Trichy helping local businesses and growing companies build strong brands, generate quality leads and achieve measurable growth.';

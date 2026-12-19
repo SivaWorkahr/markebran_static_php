@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../../config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -15,7 +15,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     reply(405, ['ok' => false, 'error' => 'Method not allowed.']);
 }
 
-// Must match the options in contact.php
+require_recaptcha();   // <-- ithu thaan add pannadhu
+
 $services = [
     'Performance Marketing',
     'Branding & Brand Strategy',
@@ -35,6 +36,8 @@ foreach (['name', 'email', 'phone', 'company', 'service', 'message'] as $k) {
     $d[$k] = is_string($v) ? trim($v) : '';
 }
 
+$emailPattern = '/^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/';
+
 $errors = [];
 
 if ($d['name'] === '' || mb_strlen($d['name']) > 150) {
@@ -44,7 +47,8 @@ if ($d['name'] === '' || mb_strlen($d['name']) > 150) {
 if (
     $d['email'] === '' ||
     mb_strlen($d['email']) > 191 ||
-    !filter_var($d['email'], FILTER_VALIDATE_EMAIL)
+    !filter_var($d['email'], FILTER_VALIDATE_EMAIL) ||
+    !preg_match($emailPattern, $d['email'])
 ) {
     $errors['email'] = 'Please enter a valid email address.';
 }
@@ -70,48 +74,51 @@ if ($errors) {
 }
 
 try {
+    $email   = strtolower($d['email']);
     $mobile  = $d['phone'] !== '' ? $d['phone'] : null;
-    $city    = null; // The MarkeBran form has no city field
+    $company = $d['company'] !== '' ? $d['company'] : null;
+    $city    = null;
     $subject = $d['service'];
-    $message = $d['company'] !== ''
-        ? 'Company: ' . $d['company'] . "\n\n" . $d['message']
-        : $d['message'];
-    $ipHash  = ip_hash();
+    $message = $d['message'];
+
+    $ip = ip_hash();
 
     $sql = 'INSERT INTO contact_enquiries (
                 name,
                 email,
                 mobile,
+                company,
                 city,
                 subject,
                 message,
                 ip_address_hash
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)';
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
     $q = $db->prepare($sql);
 
     $q->bind_param(
-        'sssssss',
+        'ssssssss',
         $d['name'],
-        $d['email'],
+        $email,
         $mobile,
+        $company,
         $city,
         $subject,
         $message,
-        $ipHash
+        $ip
     );
 
     $q->execute();
 
     reply(200, [
-        'ok'      => true,
+        'ok' => true,
         'message' => 'Thank you! Your enquiry has been sent.',
     ]);
 } catch (Throwable $ex) {
     error_log('Enquiry insert failed: ' . $ex->getMessage());
 
     reply(500, [
-        'ok'    => false,
-        'error' => $debug ? $ex->getMessage() : 'Could not save your enquiry. Please try again.',
+        'ok' => false,
+        'error' => !empty($debug) ? $ex->getMessage() : 'Could not save your enquiry. Please try again.',
     ]);
 }

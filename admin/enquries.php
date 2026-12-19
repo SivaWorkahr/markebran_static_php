@@ -20,7 +20,7 @@ $types = '';
 $params = [];
 
 if ($search !== '') {
-    $where = "WHERE CONCAT_WS(' ', name, email, mobile, subject, message, DATE_FORMAT(created_date, '%d %b %Y, %h:%i %p')) LIKE ?";
+    $where = "WHERE CONCAT_WS(' ', name, email, mobile, company, subject, message, DATE_FORMAT(created_date, '%d %b %Y, %h:%i %p')) LIKE ?";
     $types = 's';
     $params[] = '%' . addcslashes($search, '%_\\') . '%';
 }
@@ -39,7 +39,7 @@ $pages = max(1, (int) ceil($total / $perPage));
 $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 $offset = ($page - 1) * $perPage;
 
-$list = $db->prepare("SELECT id, name, email, mobile, subject, message, created_date FROM contact_enquiries $where ORDER BY id DESC LIMIT ? OFFSET ?");
+$list = $db->prepare("SELECT id, name, email, mobile, company, subject, message, created_date FROM contact_enquiries $where ORDER BY id DESC LIMIT ? OFFSET ?");
 $list->bind_param($types . 'ii', ...[...$params, $perPage, $offset]);
 $list->execute();
 
@@ -65,6 +65,7 @@ function showResults($rows, $total, $page, $pages, $offset, $search)
                         <th>Name</th>
                         <th>Mobile</th>
                         <th>Email</th>
+                        <th>Company</th>
                         <th>Service</th>
                         <th>Message</th>
                         <th>Date</th>
@@ -72,7 +73,7 @@ function showResults($rows, $total, $page, $pages, $offset, $search)
                 </thead>
                 <tbody>
                     <?php if (!$rows): ?>
-                        <tr><td colspan="7" class="text-center text-secondary py-4">No enquiries found</td></tr>
+                        <tr><td colspan="8" class="text-center text-secondary py-4">No enquiries found</td></tr>
                     <?php endif; ?>
 
                     <?php foreach ($rows as $i => $r): ?>
@@ -89,6 +90,7 @@ function showResults($rows, $total, $page, $pages, $offset, $search)
                                     <a class="link-danger text-decoration-none" href="mailto:<?= e($r['email']) ?>"><?= e($r['email']) ?></a>
                                 <?php else: ?>-<?php endif; ?>
                             </td>
+                            <td><?= !empty($r['company']) ? e($r['company']) : '-' ?></td>
                             <td><?= e($r['subject']) ?></td>
                             <td class="text-break" style="min-width:220px;max-width:340px;white-space:pre-line;"><?= e($r['message']) ?></td>
                             <td class="text-nowrap"><?= $r['created_date'] ? date('d M Y, h:i A', strtotime($r['created_date'])) : '-' ?></td>
@@ -129,7 +131,7 @@ if ($isAjax) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Enquiries | MarkeBran Admin</title>
-    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+    <link rel="icon" type="image/png" href="../assets/images/favicon.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">

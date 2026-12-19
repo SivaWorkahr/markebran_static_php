@@ -22,18 +22,18 @@ function trackVisitor($db = null) {
 
     $visitorHash = hash_hmac('sha256', $ip, $secretKey);
 
-    // Current date and time
+    
     $today = date('Y-m-d');
     $now = date('Y-m-d H:i:s');
 
-    // Get current page URL
+    
     $pageUrl = $_SERVER['REQUEST_URI'] ?? '/';
     $pageUrl = parse_url($pageUrl, PHP_URL_PATH) ?: '/';
 
     global $title;
     $pageTitle = $title ?? basename($_SERVER['SCRIPT_NAME'] ?? 'index.php', '.php');
 
-    // 1. UNIQUE VISITOR TRACKING
+    
     $sql = "INSERT INTO visitor_daily(
               visitor_hash,
               visit_date,
@@ -68,9 +68,7 @@ function trackVisitor($db = null) {
     $stmt->execute();
     $stmt->close();
 
-    // 2. PAGE VIEW TRACKING - DB maathama, PHP la check pannu
-
-    // First, innaiku itha page ah already paathirukkanu check pannu
+  
     $checkSql = "SELECT id FROM visitor_page_views
                  WHERE visitor_hash = ?
                  AND page_url = ?
@@ -85,7 +83,7 @@ function trackVisitor($db = null) {
     $checkStmt->close();
 
     if ($existing) {
-        // Already innaiku paathutan - puthu row venaam, count mattum +1
+       
         $updateSql = "UPDATE visitor_page_views
                       SET visit_count = visit_count + 1,
                           visited_at = ?,
@@ -98,7 +96,7 @@ function trackVisitor($db = null) {
         $updateStmt->execute();
         $updateStmt->close();
     } else {
-        // Innaiku first time - puthu row insert pannu
+        
         $sql2 = "INSERT INTO visitor_page_views (
                 visitor_hash,
                 page_url,

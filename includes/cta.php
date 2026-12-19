@@ -1,6 +1,5 @@
 <?php
-// Every value below can be set by the page before including this file.
-// Pages that set nothing (for example services.php) get the defaults.
+
 $ctaLabel  = $ctaLabel  ?? "Let's Create Impact";
 $ctaTitle  = $ctaTitle  ?? 'Ready to <span class="text-gradient">Grow</span><br>Your Business?';
 $ctaText   = $ctaText   ?? 'Get a free consultation and discover how MarkeBran can help you attract more customers, increase sales and build a stronger brand.';

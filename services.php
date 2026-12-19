@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config.php';
 $page        = 'services';
 $title       = 'Our Services — MarkeBran | Digital Marketing, Branding, SEO & Websites';
 $description = 'Explore MarkeBran digital marketing services, from branding and websites to SEO, campaigns and lead generation.';
@@ -33,7 +34,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="row g-0 align-items-center">
             <div class="col-lg-5 px-2 py-3">
                 <div class="eyebrow">OUR SERVICES</div>
-                <h1 class="title-xl mb-3">End-to-End<br><span class="text-gradient text-nowrap">Digital Growth</span><br>Solutions.</h1>
+                <h1 class="title-xl mb-3">End-to-End<br><span class="text-gradient">Digital Growth</span><br>Solutions.</h1>
                 <p class="mb-text">From brand strategy to performance marketing, we offer complete digital solutions to help businesses get noticed, generate leads and grow faster.</p>
                 <a href="contact.php" class="btn btn-gradient">Get a Free Consultation <i class="fa-solid fa-arrow-right ms-2"></i></a>
             </div>
@@ -53,7 +54,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="row g-3">
             <?php foreach ($services as [$icon, $color, $name, $text]): ?>
                 <div class="col-md-6 col-lg-4">
-                    <article class="card flex-row align-items-start gap-3 h-100 p-3 rounded-4 border-light-subtle shadow-sm">
+                    <article class="service-card card flex-row align-items-start gap-3 h-100 p-3 rounded-4 border-light-subtle shadow-sm position-relative">
                         <span class="icon-circle d-inline-flex d-lg-none flex-shrink-0 align-items-center justify-content-center rounded-circle mb-<?= $color ?>"><i class="fa-solid fa-<?= $icon ?>"></i></span>
                         <span class="mb-circle d-none d-lg-inline-flex mb-<?= $color ?>"><i class="fa-solid fa-<?= $icon ?>"></i></span>
                         <div class="d-flex flex-column flex-grow-1 h-100">
@@ -61,7 +62,7 @@ require_once __DIR__ . '/includes/header.php';
                             <p class="fs-xs text-secondary mb-1 d-lg-none"><?= e($text) ?></p>
                             <h5 class="fw-bolder mb-2 d-none d-lg-block"><?= e($name) ?></h5>
                             <p class="text-secondary mb-1 d-none d-lg-block"><?= e($text) ?></p>
-                            <a href="contact.php" class="align-self-end mt-auto fs-4 text-danger" aria-label="Ask about <?= e($name) ?>"><i class="bi bi-arrow-right-circle"></i></a>
+                            <a href="contact.php" class="stretched-link align-self-end mt-auto fs-4 text-danger" aria-label="Ask about <?= e($name) ?>"><i class="bi bi-arrow-right-circle"></i></a>
                         </div>
                     </article>
                 </div>

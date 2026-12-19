@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config.php';
 $page        = 'gallery';
 $title       = 'Our Work — MarkeBran | Creative Marketing Designs & Campaigns';
 $description = 'Explore MarkeBran’s gallery of social media posts, ad creatives, branding, print designs and campaigns crafted to help brands stand out and drive real results.';
@@ -132,7 +133,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var pills = document.querySelectorAll('.gl-pill');
     var items = document.querySelectorAll('.gl-item');
 
-    // Filter
+
     pills.forEach(function (pill) {
         pill.addEventListener('click', function () {
             var filter = pill.getAttribute('data-filter');
@@ -147,7 +148,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 item.classList.toggle('d-none', !show);
 
                 if (show) {
-                    // restart the fade-in animation
                     item.style.animation = 'none';
                     void item.offsetWidth;
                     item.style.animation = '';
@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Lightbox
+    
     var modalEl = document.getElementById('glModal');
     var modalImg = document.getElementById('glModalImg');
 

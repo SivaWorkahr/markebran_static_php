@@ -1,12 +1,23 @@
 <?php
+require_once __DIR__ . '/config.php';
+
 $page        = 'contact';
 $title       = 'Contact Us — MarkeBran | Get a Free Consultation';
 $description = 'Get in touch with MarkeBran for performance marketing, branding, website development, SEO and lead generation. Share your project and our team will reply within one business day.';
 $keywords    = 'contact MarkeBran, digital marketing agency Trichy, free marketing consultation, branding agency contact, SEO services Trichy';
 
-$services = ['Performance Marketing', 'Branding & Brand Strategy', 'Website Development', 'Social Media Marketing', 'SEO', 'Content & Creative', 'Lead Generation', 'Marketing Consultation', 'Something Else'];
+$services = [
+    'Performance Marketing',
+    'Branding & Brand Strategy',
+    'Website Development',
+    'Social Media Marketing',
+    'SEO',
+    'Content & Creative',
+    'Lead Generation',
+    'Marketing Consultation',
+    'Something Else',
+];
 
-// field name => [label, type, placeholder, required, extra attributes]
 $fields = [
     'name'    => ['Your Name', 'text', 'Your Name', true, ''],
     'email'   => ['Your Email', 'email', 'Your Email', true, ''],
@@ -54,7 +65,14 @@ require_once __DIR__ . '/includes/header.php';
             <div class="bg-peach rounded-4 p-4 h-100">
                 <div class="h3 fw-bolder mb-1">Send Us a <span class="text-gradient">Message</span></div>
                 <p class="small">Fill out the form below and we’ll get back to you as soon as possible.</p>
-                <form id="enquiryForm" class="row g-3" method="post" action="operations/save-enquiry.php" novalidate>
+                <form id="enquiryForm" class="row g-3" method="post" action="admin/operations/save-enquiry.php" novalidate>
+                    <input type="hidden" name="ip_address_hash" value="<?= e(ip_hash() ?? '') ?>">
+
+                    <div style="position:absolute; opacity:0; pointer-events:none; height:0; width:0; overflow:hidden;" aria-hidden="true">
+                        <label for="website">Leave this field empty</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+
                     <?php foreach ($fields as $name => [$label, $type, $placeholder, $required, $attrs]): ?>
                         <div class="col-md-6">
                             <label for="<?= $name ?>" class="form-label small fw-bold"><?= $label ?> <?php if ($required): ?><span class="text-danger">*</span><?php endif; ?></label>
@@ -80,8 +98,14 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="invalid-feedback"></div>
                     </div>
 
+                    <div class="col-12">
+                        <div id="captchaWrap" class="captcha-wrapper">
+                            <div id="captchaBox"></div>
+                        </div>
+                    </div>
+
                     <div class="col-12 d-flex flex-wrap align-items-center gap-3">
-                        <button type="submit" class="btn btn-gradient">Send Message <i class="bi bi-arrow-right ms-2"></i></button>
+                        <button type="submit" id="submitBtn" class="btn btn-gradient" disabled>Send Message <i class="bi bi-arrow-right ms-2"></i></button>
                         <span class="small text-secondary">We typically respond within one business day.</span>
                     </div>
                 </form>
@@ -135,7 +159,6 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<!-- Toast: appears below the header -->
 <div class="toast-container position-fixed top-0 end-0 p-3" style="margin-top:90px; z-index:1090;">
     <div id="appToast" class="toast border-0" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
@@ -146,7 +169,58 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <script>
+let captchaId = null;
+
+
+function fitCaptcha() {
+    const wrap = document.getElementById('captchaWrap');
+    const box  = document.getElementById('captchaBox');
+
+    if (!wrap || !box) {
+        return;
+    }
+
+    const WIDTH = 304, HEIGHT = 78;
+    const scale = Math.min(1, wrap.clientWidth / WIDTH);
+
+    box.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+    wrap.style.height   = scale < 1 ? Math.ceil(HEIGHT * scale) + 'px' : '';
+}
+
+function initCaptcha() {
+    if (typeof grecaptcha === 'undefined') {
+        return;
+    }
+
+    const captchaBox = document.getElementById('captchaBox');
+    const submitBtn  = document.getElementById('submitBtn');
+
+    if (!captchaBox || captchaId !== null) {
+        return;
+    }
+
+    captchaId = grecaptcha.render('captchaBox', {
+        sitekey: <?= json_encode(RECAPTCHA_SITE_KEY) ?>,
+        size: 'normal',
+        callback: function (response) {
+            submitBtn.disabled = !response;
+        },
+        'expired-callback': function () {
+            submitBtn.disabled = true;
+        },
+        'error-callback': function () {
+            submitBtn.disabled = true;
+        }
+    });
+
+    fitCaptcha();
+}
+
+window.addEventListener('resize', fitCaptcha);
+
 document.addEventListener('DOMContentLoaded', () => {
+    fitCaptcha();
+
     const form = document.getElementById('enquiryForm');
     const toastEl = document.getElementById('appToast');
     const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
@@ -158,7 +232,6 @@ document.addEventListener('DOMContentLoaded', () => {
         toast.show();
     };
 
-    // FAQ: highlight the open question
     ['show', 'hide'].forEach((type) => {
         document.getElementById('faq').addEventListener(type + '.bs.collapse', (ev) => {
             const button = ev.target.previousElementSibling.firstElementChild;
@@ -168,7 +241,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Phone: allow digits only, maximum 10
     document.getElementById('phone').addEventListener('input', (ev) => {
         ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 10);
     });
@@ -177,6 +249,13 @@ document.addEventListener('DOMContentLoaded', () => {
         ev.preventDefault();
 
         const button = form.querySelector('[type="submit"]');
+
+        if (typeof grecaptcha === 'undefined' || captchaId === null || !grecaptcha.getResponse(captchaId)) {
+            showToast('Please tick "I\'m not a robot" before submitting.', false);
+            button.disabled = true;
+            return;
+        }
+
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 20000);
 
@@ -218,10 +297,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 : 'Could not reach the server. Please try again.', false);
         } finally {
             clearTimeout(timer);
-            button.disabled = false;
+          
+            if (typeof grecaptcha !== 'undefined' && captchaId !== null) {
+                grecaptcha.reset(captchaId);
+            }
+            button.disabled = true;
         }
     });
 });
 </script>
+<script src="https://www.google.com/recaptcha/api.js?onload=initCaptcha&render=explicit" async defer></script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

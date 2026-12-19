@@ -35,9 +35,9 @@ $dir = strtolower($_GET['dir'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
 $pageOptions = [
     'home' => 'Home',
     'about' => 'About Us',
-    'treatments' => 'Treatments',
-    'doctors' => 'Our Doctors',
+    'services' => 'Services',
     'gallery' => 'Gallery',
+    'jobs' => 'Jobs',
     'contact' => 'Contact',
 ];
 
@@ -52,7 +52,7 @@ if ($date !== '') {
 }
 
 if ($pageFilter === 'home') {
-    $where .= " AND (page_url LIKE '%/' OR page_url LIKE '%/index' OR page_url LIKE '%/home')";
+    $where .= " AND (page_url LIKE '%/' OR page_url LIKE '%/index' OR page_url LIKE '%/markebran')";
 } elseif (isset($pageOptions[$pageFilter])) {
     $where .= ' AND page_url LIKE ?';
     $types .= 's';
@@ -90,9 +90,9 @@ $list->close();
 function showResults($rows, $total, $page, $pages, $offset, $sort, $dir, $sortColumns)
 {
     ?>
-    <div class="card border-0 shadow-sm rounded-4 p-3">
+    <div class="data-card p-3">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 small">
                 <thead>
                     <tr>
                         <?php foreach ($sortColumns as $col => $label): ?>
@@ -111,7 +111,7 @@ function showResults($rows, $total, $page, $pages, $offset, $sort, $dir, $sortCo
                     <?php foreach ($rows as $r): ?>
                         <tr>
                             <td><?= (int) $r['id'] ?></td>
-                            <td><?= e($r['visitor_hash']) ?></td>
+                            <td class="text-break"><?= e($r['visitor_hash']) ?></td>
                             <td class="text-break"><?= e($r['page_url']) ?></td>
                             <td><?= e($r['page_title']) ?></td>
                             <td><span class="badge rounded-pill visit-badge"><?= (int) $r['visit_count'] ?></span></td>
@@ -124,9 +124,9 @@ function showResults($rows, $total, $page, $pages, $offset, $sort, $dir, $sortCo
     </div>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-        <span>Showing <?= $total ? $offset + 1 : 0 ?> to <?= $offset + count($rows) ?> of <?= $total ?> entries</span>
+        <span class="text-muted">Showing <?= $total ? $offset + 1 : 0 ?> to <?= $offset + count($rows) ?> of <?= $total ?> entries</span>
 
-        <ul class="pagination pager mb-0 ms-auto">
+        <ul class="pagination pagination-sm mb-0 ms-auto">
             <li class="page-item <?= $page === 1 ? 'disabled' : '' ?>">
                 <button type="button" class="page-link" data-page="<?= max(1, $page - 1) ?>">&lsaquo;</button>
             </li>
@@ -162,37 +162,24 @@ if ($isAjax) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Visitors | Insure With Siva</title>
+    <meta name="robots" content="noindex, nofollow">
+    <title>Visitors | MarkeBran Admin</title>
+    <link rel="icon" type="image/png" href="../assets/images/favicon.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="../assets/css/admin.style.css?v=<?= filemtime(__DIR__ . '/../assets/css/admin.style.css') ?>" rel="stylesheet">
     <style>
-        .app-body {
-            background: #EAF2FA;
-            font-size: 13px;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        .layout {
-            height: calc(100vh - 60px);
-            overflow: hidden;
-        }
-
-        .main-scroll {
-            flex-grow: 1;
-            overflow: auto;
-        }
-
         .filter-label {
             font-size: 12px;
             font-weight: 700;
-            color: #003366;
+            color: var(--mb-navy);
             margin-bottom: 4px;
             white-space: nowrap;
         }
 
         .total-box {
-            background: #003366;
+            background: var(--mb-navy);
             border-radius: 50rem;
             height: 31px;
             display: flex;
@@ -203,13 +190,13 @@ if ($isAjax) {
         .total-box b {
             font-size: 20px;
             font-weight: 800;
-            color: #FFC800;
+            color: #ff9a4d;
             line-height: 1;
         }
 
         .visit-badge {
-            background: #EAF2FA;
-            color: #003366;
+            background: var(--mb-peach);
+            color: var(--mb-navy);
         }
 
         th.sortable {
@@ -219,7 +206,7 @@ if ($isAjax) {
         }
 
         th.sortable:hover {
-            background: #EAF2FA;
+            background: var(--mb-peach);
         }
 
         .sort-arrow {
@@ -227,33 +214,9 @@ if ($isAjax) {
             font-size: 10px;
         }
 
-        .pager {
-            gap: 4px;
-        }
-
-        .pager .page-item .page-link {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 30px;
-            height: 30px;
-            margin: 0;
-            padding: 0 8px;
-            font-size: 13px;
-            color: #333;
-            background: #fff;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-        }
-
-        .pager .page-item.active .page-link {
-            color: #fff;
-            background: #05509b;
-            border-color: #05509b;
-        }
-
-        .pager .page-item.disabled .page-link {
-            color: #bbb;
+        .filter-input:focus {
+            border-color: var(--mb-pink);
+            box-shadow: 0 0 0 .2rem rgba(242, 12, 79, .12);
         }
     </style>
 </head>
@@ -271,12 +234,12 @@ if ($isAjax) {
         <div class="row g-3 align-items-end mb-3">
             <div class="col-6 col-md-2">
                 <div class="filter-label">Date Filter</div>
-                <input type="date" id="fDate" value="<?= e($date) ?>" max="<?= date('Y-m-d') ?>" class="form-control form-control-sm rounded-pill">
+                <input type="date" id="fDate" value="<?= e($date) ?>" max="<?= date('Y-m-d') ?>" class="form-control form-control-sm rounded-pill filter-input">
             </div>
 
             <div class="col-6 col-md-2">
                 <div class="filter-label">Page Filter</div>
-                <select id="fPage" class="form-select form-select-sm rounded-pill">
+                <select id="fPage" class="form-select form-select-sm rounded-pill filter-input">
                     <option value="">All Pages</option>
                     <?php foreach ($pageOptions as $slug => $label): ?>
                         <option value="<?= $slug ?>" <?= $pageFilter === $slug ? 'selected' : '' ?>><?= $label ?></option>
@@ -287,11 +250,11 @@ if ($isAjax) {
             <div class="col-12 col-md-3">
                 <div class="row g-2">
                     <div class="col-5">
-                        <div class="filter-label">Page Views Count</div>
+                        <div class="filter-label">Unique Visit Count</div>
                         <div class="total-box"><b id="pageViews"><?= $total ?></b></div>
                     </div>
                     <div class="col-7">
-                        <div class="filter-label">Total Visit Count</div>
+                        <div class="filter-label">Total Page Views Count</div>
                         <div class="total-box"><b id="totalVisit"><?= $totalVisit ?></b></div>
                     </div>
                 </div>
@@ -301,7 +264,7 @@ if ($isAjax) {
                 <div class="filter-label">Search</div>
                 <div class="position-relative">
                     <i class="bi bi-search position-absolute" style="left:12px;top:7px;color:#888"></i>
-                    <input type="search" id="fSearch" value="<?= e($q) ?>" class="form-control form-control-sm rounded-pill ps-5" placeholder="Search by visitor, page, title..." autocomplete="off">
+                    <input type="search" id="fSearch" value="<?= e($q) ?>" class="form-control form-control-sm rounded-pill ps-5 filter-input" placeholder="Search by visitor, page, title..." autocomplete="off">
                 </div>
             </div>
 

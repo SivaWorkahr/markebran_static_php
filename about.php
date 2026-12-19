@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config.php';
 $page        = 'about';
 $title       = 'About Us — MarkeBran | Digital Growth Partner';
 $description = 'Learn about MarkeBran, a team of strategists, creatives and digital experts helping businesses build strong brands, generate leads and achieve measurable growth.';

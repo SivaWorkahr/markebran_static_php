@@ -3,27 +3,34 @@ Options -Indexes -MultiViews
 DirectoryIndex index.php
 
 RewriteEngine On
-
+RewriteBase /markebran_static_php/
 
 RewriteRule ^uploads/ - [F,L]
 RewriteRule ^includes/ - [F,L]
 RewriteRule (^|/)\.git - [F,L]
 
+# Pazhaya /markebran URL -> home (root)
+RewriteRule ^markebran/?$ %{REQUEST_SCHEME}://%{HTTP_HOST}/markebran_static_php/ [R=301,L]
 
+# /index.php direct ah open panna -> root ku redirect
 RewriteCond %{REQUEST_METHOD} =GET
-RewriteCond %{THE_REQUEST} \s([^?\s]*/)index\.php[?\s]
-RewriteRule index\.php$ %1 [R=302,L]
+RewriteCond %{THE_REQUEST} \s[^?\s]*/index\.php[?\s]
+RewriteRule ^index\.php$ %{REQUEST_SCHEME}://%{HTTP_HOST}/markebran_static_php/ [R=302,L]
 
+# /about, /about.php -> /about-markebran
+RewriteCond %{REQUEST_METHOD} =GET
+RewriteCond %{THE_REQUEST} \s[^?\s]*/(about|services|gallery|jobs|contact)(\.php)?[?\s]
+RewriteRule ^(about|services|gallery|jobs|contact)(\.php)?/?$ $1-markebran [R=302,L]
+
+RewriteRule ^(about|services|gallery|jobs|contact)-markebran/?$ $1.php [L]
 
 RewriteCond %{REQUEST_METHOD} =GET
 RewriteCond %{THE_REQUEST} \s([^?\s]+)\.php[?\s]
-RewriteRule \.php$ %1 [R=302,L]
-
+RewriteRule \.php$ %{REQUEST_SCHEME}://%{HTTP_HOST}%1 [R=302,L]
 
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.php -f
 RewriteRule ^(.+)$ $1.php [L]
-
 
 <FilesMatch "(^\.env|^config\.php$|\.sql$|\.log$|^README\.md$)">
     Require all denied

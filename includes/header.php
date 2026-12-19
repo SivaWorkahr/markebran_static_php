@@ -20,7 +20,6 @@ $navItems = [
     'contact'  => ['Contact', 'contact.php'],
 ];
 
-// Guarded so it does not clash when config.php is loaded before this file
 if (!function_exists('e')) {
     function e($value)
     {
@@ -28,7 +27,7 @@ if (!function_exists('e')) {
     }
 }
 
-// Site URL, canonical URL and absolute OG image URL
+
 $scheme   = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
 $host     = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $docRoot  = rtrim(str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
@@ -68,7 +67,7 @@ $ogImageUrl = preg_match('#^https?://#i', $ogImage) ? $ogImage : $siteUrl . '/' 
     <meta name="twitter:description" content="<?= e($description) ?>">
     <meta name="twitter:image" content="<?= e($ogImageUrl) ?>">
 
-    <link rel="icon" type="image/png" href="<?= $root ?>assets/images/logo.png">
+    <link rel="icon" type="image/png" href="<?= $root ?>assets/images/favicon.png">
 
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
